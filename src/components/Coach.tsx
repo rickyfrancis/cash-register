@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { RoundState } from '../game/gameReducer';
 import { formatEuro } from '../lib/money';
 import type { LevelEvent } from '../lib/progression';
@@ -9,30 +9,16 @@ import { hintFor, workedTips } from '../lib/tips';
 import { ArrowIcon } from './Icons';
 import { Penny, type PennyMood } from './Penny';
 
-interface Props {
+interface CoachProps {
   rs: RoundState | null;
-  levelEvent: LevelEvent;
-  level: number;
-  /** How much of the worked maths to show once the round is over. */
-  tips: 'all' | 'one' | 'none';
-  /** When set, the next customer arrives by themselves after this long and the Next button shows the countdown. */
-  autoMs: number;
-  /** Rush hour moves on so quickly that there is no Next button at all. */
-  hideNext: boolean;
   onTip: () => void;
-  onNext: () => void;
+  /** The worked result, shown under Penny's words on roomy screens. On phones it covers the keypad instead. */
+  panel?: ReactNode;
 }
 
-/** Penny the coin: asks the question, gives hints, and walks through the mental maths afterwards. */
-export function Coach({ rs, levelEvent, level, tips, autoMs, hideNext, onTip, onNext }: Props) {
-  const nextRef = useRef<HTMLButtonElement>(null);
+/** Penny the coin: asks the question, gives hints and reacts to the answer. */
+export function Coach({ rs, onTip, panel }: CoachProps) {
   const revealed = rs?.phase === 'revealed';
-  const showNext = revealed && !hideNext;
-
-  useEffect(() => {
-    if (showNext) nextRef.current?.focus({ preventScroll: true });
-  }, [showNext]);
-
   const mood: PennyMood = !rs
     ? 'idle'
     : rs.phase === 'retry'
@@ -49,9 +35,9 @@ export function Coach({ rs, levelEvent, level, tips, autoMs, hideNext, onTip, on
     <section className={`coach coach--${rs?.phase ?? 'idle'}`} aria-label="Penny's notes">
       <Penny mood={mood} />
       <div className="coach__bubble">
-        <div role="status" aria-live="polite">
+        <div className="coach__say" role="status" aria-live="polite">
           {!rs && <p className="coach__lead">Get ready…</p>}
-          {rs && <CoachText rs={rs} levelEvent={levelEvent} level={level} tips={tips} />}
+          {rs && <CoachText rs={rs} />}
         </div>
 
         {rs?.phase === 'answering' && !rs.tipShown && (
@@ -60,23 +46,13 @@ export function Coach({ rs, levelEvent, level, tips, autoMs, hideNext, onTip, on
           </button>
         )}
 
-        {showNext && (
-          <button
-            type="button"
-            className={`btn btn--next ${autoMs > 0 ? 'btn--auto' : ''}`}
-            style={autoMs > 0 ? ({ '--auto': `${autoMs}ms` } as CSSProperties) : undefined}
-            ref={nextRef}
-            onClick={onNext}
-          >
-            Next customer <ArrowIcon />
-          </button>
-        )}
+        {panel}
       </div>
     </section>
   );
 }
 
-function CoachText({ rs, levelEvent, level, tips }: { rs: RoundState; levelEvent: LevelEvent; level: number; tips: Props['tips'] }) {
+function CoachText({ rs }: { rs: RoundState }) {
   const { round, phase, attempts } = rs;
   const hint = hintFor(round.bill, round.paid);
 
@@ -104,24 +80,49 @@ function CoachText({ rs, levelEvent, level, tips }: { rs: RoundState; levelEvent
   }
 
   return (
-    <>
-      <p className="coach__lead">
-        {rs.firstTryCorrect ? (
-          <>
-            <strong className="praise">{praiseFor(rs.responseMs ?? 0, rs.streakAfter)}</strong> {formatEuro(round.change)} in{' '}
-            {formatSeconds(rs.responseMs)}
-            {rs.award && rs.award.multiplier > 1 && <span className="mult"> ×{rs.award.multiplier} streak bonus</span>}
-          </>
-        ) : rs.solved ? (
-          <>
-            <strong>Got it on the retry.</strong> The change is {formatEuro(round.change)}.
-          </>
-        ) : (
-          <>
-            <strong>The change is {formatEuro(round.change)}.</strong> You answered {formatEuro(attempts[attempts.length - 1])}.
-          </>
-        )}
-      </p>
+    <p className="coach__lead">
+      {rs.firstTryCorrect ? (
+        <>
+          <strong className="praise">{praiseFor(rs.responseMs ?? 0, rs.streakAfter)}</strong> {formatEuro(round.change)} in{' '}
+          {formatSeconds(rs.responseMs)}
+          {rs.award && rs.award.multiplier > 1 && <span className="mult"> ×{rs.award.multiplier} streak bonus</span>}
+        </>
+      ) : rs.solved ? (
+        <>
+          <strong>Got it on the retry.</strong> The change is {formatEuro(round.change)}.
+        </>
+      ) : (
+        <>
+          <strong>The change is {formatEuro(round.change)}.</strong> You answered {formatEuro(attempts[attempts.length - 1])}.
+        </>
+      )}
+    </p>
+  );
+}
+
+interface ResultProps {
+  rs: RoundState;
+  levelEvent: LevelEvent;
+  level: number;
+  /** How much of the worked maths to show. */
+  tips: 'all' | 'one' | 'none';
+  /** When set, the next customer arrives by themselves after this long and the Next button shows the countdown. */
+  autoMs: number;
+  /** Rush hour moves on so quickly after a correct answer that there is no Next button. */
+  showNext: boolean;
+  onNext: () => void;
+}
+
+/** What is shown once a round is over: the calculation, the mental-math tips and the way on. */
+export function ResultPanel({ rs, levelEvent, level, tips, autoMs, showNext, onNext }: ResultProps) {
+  const { round } = rs;
+  const nextRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (showNext) nextRef.current?.focus({ preventScroll: true });
+  }, [showNext]);
+
+  return (
+    <div className="result" role="group" aria-label="Result" aria-live="polite">
       <p className="calc" aria-label="Calculation">
         {formatEuro(round.paid)} − {formatEuro(round.bill)} = <strong>{formatEuro(round.change)}</strong>
       </p>
@@ -137,13 +138,24 @@ function CoachText({ rs, levelEvent, level, tips }: { rs: RoundState; levelEvent
           {workedTips(round.bill, round.paid)
             .slice(0, tips === 'one' ? 1 : undefined)
             .map((t) => (
-            <li key={t.id}>
-              <h3>{t.title}</h3>
-              <p>{t.text}</p>
-            </li>
+              <li key={t.id}>
+                <h3>{t.title}</h3>
+                <p>{t.text}</p>
+              </li>
             ))}
         </ul>
       )}
-    </>
+      {showNext && (
+        <button
+          type="button"
+          className={`btn btn--next ${autoMs > 0 ? 'btn--auto' : ''}`}
+          style={autoMs > 0 ? ({ '--auto': `${autoMs}ms` } as CSSProperties) : undefined}
+          ref={nextRef}
+          onClick={onNext}
+        >
+          Next customer <ArrowIcon />
+        </button>
+      )}
+    </div>
   );
 }

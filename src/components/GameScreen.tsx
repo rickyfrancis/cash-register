@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import type { Game } from '../game/useGame';
 import { LEVELS } from '../lib/rounds';
 import { praiseFor } from '../lib/scoring';
-import { Coach } from './Coach';
+import { useCompact } from '../game/useCompact';
+import { Coach, ResultPanel } from './Coach';
 import { Confetti } from './Confetti';
 import { Hud } from './Hud';
 import { Register } from './Register';
@@ -39,6 +40,23 @@ export function GameScreen({ game, onStats }: { game: Game; onStats: () => void 
   }, [autoMs, roundId]);
 
   const milestone = celebrate && STREAK_MILESTONES.includes(rs.streakAfter);
+
+  // Roomy screens show the result under Penny's words. Phones slide it up over the keypad, and skip it
+  // altogether when rush hour is about to move on anyway.
+  const compact = useCompact();
+  const rushAuto = rush && autoMs > 0;
+  const panel =
+    rs?.phase === 'revealed' && !(compact && rushAuto) ? (
+      <ResultPanel
+        rs={rs}
+        levelEvent={state.levelEvent}
+        level={state.progress.level}
+        tips={!celebrate ? 'all' : rush ? 'none' : autoMs > 0 ? 'one' : 'all'}
+        autoMs={rush ? 0 : autoMs}
+        showNext={!rushAuto}
+        onNext={game.next}
+      />
+    ) : null;
   const leveledUp = state.levelEvent === 'up' && rs?.phase === 'revealed';
 
   return (
@@ -64,27 +82,19 @@ export function GameScreen({ game, onStats }: { game: Game; onStats: () => void 
       )}
 
       <main className="stage">
-        <Scene rs={rs} rush={rush} />
-        <div className="desk">
-          <Coach
-            rs={rs}
-            levelEvent={state.levelEvent}
-            level={state.progress.level}
-            tips={!celebrate ? 'all' : rush ? 'none' : autoMs > 0 ? 'one' : 'all'}
-            autoMs={rush ? 0 : autoMs}
-            hideNext={rush && autoMs > 0}
-            onTip={game.showTip}
-            onNext={game.next}
-          />
-          <Register key={roundId ?? 'closed'} rs={rs} onSubmit={game.submit} />
+        <div className="scene-wrap">
+          <Scene rs={rs} rush={rush} />
+          {celebrate && <Confetti key={`burst-${roundId}`} count={milestone ? 60 : 16} className="confetti--scene" />}
+          {celebrate && (
+            <p className={`banner ${milestone ? 'banner--streak' : 'banner--praise'}`} key={`praise-${roundId}`} aria-hidden="true">
+              {milestone ? `${rs.streakAfter} in a row!` : praiseFor(rs.responseMs ?? 0, rs.streakAfter)}
+            </p>
+          )}
         </div>
-
-        {celebrate && <Confetti key={`burst-${roundId}`} count={milestone ? 60 : 16} className="confetti--scene" />}
-        {celebrate && (
-          <p className={`banner ${milestone ? 'banner--streak' : 'banner--praise'}`} key={`praise-${roundId}`} aria-hidden="true">
-            {milestone ? `${rs.streakAfter} in a row!` : praiseFor(rs.responseMs ?? 0, rs.streakAfter)}
-          </p>
-        )}
+        <div className="desk">
+          <Coach rs={rs} onTip={game.showTip} panel={compact ? null : panel} />
+          <Register key={roundId ?? 'closed'} rs={rs} onSubmit={game.submit} sheet={compact ? panel : null} />
+        </div>
       </main>
 
       {leveledUp && (

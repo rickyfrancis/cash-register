@@ -11,6 +11,8 @@ describe('scoring', () => {
     expect(pointsFor(1, 0, 1).points).toBe(200);
     expect(pointsFor(1, 4000, 1)).toMatchObject({ base: 100, speedBonus: 50, points: 150 });
     expect(pointsFor(1, 60_000, 1).points).toBe(100);
+    // Adding up an order earns extra thinking time before the speed bonus drops.
+    expect(pointsFor(1, 4000, 1, 8000)).toMatchObject({ speedBonus: 75, points: 175 });
     expect(pointsFor(3, 60_000, 1).points).toBe(150);
     expect(pointsFor(1, 4000, 6).points).toBe(300);
   });

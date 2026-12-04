@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generateRound, MAX_LEVEL } from './rounds';
+import { MENU, orderTotal } from './menu';
+import { addUpAllowanceMs, generateOrder, generateRound, HIDDEN_TOTAL_FROM, MAX_LEVEL, type RoundKind } from './rounds';
 import { mulberry32 } from './rng';
 
 const sample = (level: number, n = 500) => {
@@ -62,6 +63,97 @@ describe('generateRound', () => {
   it('never produces exact payments below level 4', () => {
     for (let level = 1; level < 4; level++) {
       expect(sample(level).every((r) => r.change > 0)).toBe(true);
+    }
+  });
+});
+
+describe('orders', () => {
+  const everyLevel = () => Array.from({ length: MAX_LEVEL }, (_, i) => sample(i + 1)).flat();
+
+  it('bills are the sum of real menu items at their menu prices', () => {
+    for (const r of everyLevel()) {
+      expect(r.order.length).toBeGreaterThan(0);
+      expect(r.bill).toBe(orderTotal(r.order));
+      for (const line of r.order) {
+        expect(MENU).toContain(line.item);
+        expect(line.qty).toBeGreaterThanOrEqual(1);
+        expect(line.qty).toBeLessThanOrEqual(line.item.maxQty);
+        expect(line.total).toBe(line.qty * line.item.price);
+      }
+      // No item is listed twice.
+      expect(new Set(r.order.map((line) => line.item.id)).size).toBe(r.order.length);
+    }
+  });
+
+  it('never lands on a whole-euro bill, so there is always something to work out', () => {
+    expect(everyLevel().every((r) => r.bill % 100 !== 0)).toBe(true);
+  });
+
+  it('varies the order: every menu item and different quantities turn up', () => {
+    const rounds = everyLevel();
+    const seen = new Set(rounds.flatMap((r) => r.order.map((line) => line.item.id)));
+    expect(seen.size).toBe(MENU.length);
+    expect(new Set(rounds.flatMap((r) => r.order.map((line) => line.qty))).size).toBeGreaterThan(4);
+    expect(rounds.some((r) => r.order.some((line) => line.item.category === 'menu'))).toBe(true);
+  });
+
+  it('keeps each order within what its payment can cover', () => {
+    const ranges: Record<RoundKind, [number, number]> = {
+      'next-euro': [50, 2999],
+      'round-note': [100, 4999],
+      'large-note': [1000, 18999],
+      'with-coins': [100, 9999],
+      exact: [100, 9999],
+    };
+    for (const r of everyLevel()) {
+      const [min, max] = ranges[r.kind];
+      expect(r.bill).toBeGreaterThanOrEqual(min);
+      expect(r.bill).toBeLessThanOrEqual(max);
+    }
+  });
+
+  it('shows the total up to level 3 and hides it from level 4, on orders of two or three lines', () => {
+    expect(HIDDEN_TOTAL_FROM).toBe(4);
+    for (const r of everyLevel()) {
+      expect(r.totalHidden).toBe(r.level >= 4);
+      if (r.totalHidden) {
+        expect(r.order.length).toBeGreaterThanOrEqual(2);
+        expect(r.order.length).toBeLessThanOrEqual(3);
+      } else {
+        expect(r.order.length).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
+  it('allows extra thinking time only when the order has to be added up', () => {
+    const shown = sample(2)[0];
+    const hidden = sample(4)[0];
+    expect(addUpAllowanceMs(shown)).toBe(0);
+    expect(addUpAllowanceMs(hidden)).toBe(3000 * hidden.order.length);
+  });
+
+  it('is deterministic for a given seed', () => {
+    expect(generateOrder('round-note', false, mulberry32(9))).toEqual(generateOrder('round-note', false, mulberry32(9)));
+  });
+});
+
+describe('menu', () => {
+  it('has unique ids, short names and sensible prices', () => {
+    expect(new Set(MENU.map((m) => m.id)).size).toBe(MENU.length);
+    for (const item of MENU) {
+      expect(item.name.length).toBeLessThanOrEqual(16);
+      expect(item.price).toBeGreaterThanOrEqual(40);
+      expect(item.price).toBeLessThanOrEqual(4000);
+      expect(item.maxQty).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('prices set menus below their parts, and says what is in them', () => {
+    const price = (id: string) => MENU.find((m) => m.id === id)!.price;
+    expect(price('wings-menu')).toBeLessThan(price('wings-6') + price('fries') + price('cola'));
+    expect(price('pizza-menu')).toBeLessThan(price('pizza-margherita') + price('cola'));
+    for (const item of MENU.filter((m) => m.category === 'menu' || m.category === 'sharing')) {
+      expect(item.includes).toBeTruthy();
     }
   });
 });

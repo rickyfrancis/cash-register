@@ -1,11 +1,11 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import type { RoundState } from '../game/gameReducer';
+import { paceMs, type RoundState } from '../game/gameReducer';
 import { formatEuro } from '../lib/money';
 import type { LevelEvent } from '../lib/progression';
 import { LEVELS } from '../lib/rounds';
 import { praiseFor } from '../lib/scoring';
 import { formatSeconds } from '../lib/stats';
-import { hintFor, workedTips } from '../lib/tips';
+import { hintFor, sumText, workedTips } from '../lib/tips';
 import { ArrowIcon } from './Icons';
 import { Penny, type PennyMood } from './Penny';
 
@@ -52,9 +52,12 @@ export function Coach({ rs, onTip, panel }: CoachProps) {
   );
 }
 
+/** The order's line totals, when the receipt had no total and the player added them up. */
+const hiddenLines = (rs: RoundState) => (rs.round.totalHidden ? rs.round.order.map((line) => line.total) : undefined);
+
 function CoachText({ rs }: { rs: RoundState }) {
   const { round, phase, attempts } = rs;
-  const hint = hintFor(round.bill, round.paid);
+  const hint = hintFor(round.bill, round.paid, hiddenLines(rs));
 
   if (phase === 'answering') {
     return rs.tipShown ? (
@@ -62,7 +65,7 @@ function CoachText({ rs }: { rs: RoundState }) {
         <span className="tag">Tip</span> {hint}
       </p>
     ) : (
-      <p className="coach__lead">How much change do they get?</p>
+      <p className="coach__lead">{round.totalHidden ? 'Add it up! What’s the change?' : 'How much change do they get?'}</p>
     );
   }
 
@@ -83,7 +86,7 @@ function CoachText({ rs }: { rs: RoundState }) {
     <p className="coach__lead">
       {rs.firstTryCorrect ? (
         <>
-          <strong className="praise">{praiseFor(rs.responseMs ?? 0, rs.streakAfter)}</strong> {formatEuro(round.change)} in{' '}
+          <strong className="praise">{praiseFor(paceMs(rs), rs.streakAfter)}</strong> {formatEuro(round.change)} in{' '}
           {formatSeconds(rs.responseMs)}
           {rs.award && rs.award.multiplier > 1 && <span className="mult"> ×{rs.award.multiplier} streak bonus</span>}
         </>
@@ -123,6 +126,11 @@ export function ResultPanel({ rs, levelEvent, level, tips, autoMs, showNext, onN
 
   return (
     <div className="result" role="group" aria-label="Result" aria-live="polite">
+      {round.totalHidden && (
+        <p className="calc calc--sum" aria-label="Order total">
+          {sumText(round.order.map((line) => line.total))} = <strong>{formatEuro(round.bill)}</strong>
+        </p>
+      )}
       <p className="calc" aria-label="Calculation">
         {formatEuro(round.paid)} − {formatEuro(round.bill)} = <strong>{formatEuro(round.change)}</strong>
       </p>
@@ -135,7 +143,7 @@ export function ResultPanel({ rs, levelEvent, level, tips, autoMs, showNext, onN
       )}
       {tips !== 'none' && (
         <ul className="tips" aria-label="Mental math tips">
-          {workedTips(round.bill, round.paid)
+          {workedTips(round.bill, round.paid, hiddenLines(rs))
             .slice(0, tips === 'one' ? 1 : undefined)
             .map((t) => (
               <li key={t.id}>

@@ -1106,8 +1106,8 @@ p {
   bottom: 5%;
   display: flex;
   flex-direction: column;
-  width: clamp(150px, 25cqw, 250px);
-  padding: 10px 16px 6px;
+  width: clamp(236px, 31cqw, 310px);
+  padding: 9px 14px 6px;
   border: var(--line);
   border-radius: 6px 6px 3px 3px;
   background: var(--paper);
@@ -1128,19 +1128,113 @@ p {
   letter-spacing: 0.1em;
 }
 
+.ticket__lines {
+  list-style: none;
+  display: grid;
+  gap: 1px;
+  margin: 3px 0 0;
+  padding: 0;
+  font: 400 clamp(1.1rem, 2cqw, 1.3rem) / 1.12 var(--lcd-font);
+}
+
+/* drawing, quantity, name, price */
+.ticket__lines li {
+  display: grid;
+  grid-template-columns: 1.3em auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.32em;
+}
+
+.ticket__lines .food {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.ticket__qty {
+  min-width: 1.2em;
+  text-align: right;
+}
+
+.ticket__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ticket__name small {
+  font-size: 0.82em;
+  opacity: 0.6;
+}
+
+.ticket__price {
+  text-align: right;
+}
+
+.ticket__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding-top: 3px;
+  border-top: 2px dashed rgb(45 27 78 / 0.35);
+}
+
 .ticket__amount {
-  font: 400 clamp(2.6rem, 7cqw, 4.2rem) / 0.95 var(--lcd-font);
+  font: 400 clamp(2.2rem, 5cqw, 3.2rem) / 0.95 var(--lcd-font);
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
-.ticket__thanks {
-  margin-top: 4px;
-  padding-top: 3px;
-  border-top: 2px dashed rgb(45 27 78 / 0.35);
-  font: 400 1rem var(--lcd-font);
+/* No total on the receipt: the player adds the order up. */
+.ticket__amount--hidden {
+  color: var(--tomato);
+  animation: beat 1.1s ease-in-out infinite;
+}
+
+.ticket__amount--revealed {
+  color: #0c8f5c;
+  animation: bubble-in 0.35s var(--spring) both;
+}
+
+/* The order itself, waiting on the counter in front of the customer. */
+.counter-food {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  translate: -50% 0;
+  list-style: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6cqw;
+  margin: 0;
+  padding: 0;
+}
+
+.counter-food li {
+  position: relative;
+  display: flex;
+  animation: serve 0.42s var(--spring) calc(0.15s + var(--i) * 0.09s) both;
+}
+
+.counter-food .food {
+  width: clamp(40px, 6.2cqw, 68px);
+  height: auto;
+  filter: drop-shadow(0 4px 0 rgb(45 27 78 / 0.22));
+}
+
+.counter-food b {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 1.75em;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.82rem;
+  line-height: 1.5;
   text-align: center;
-  opacity: 0.7;
 }
 
 .tray {
@@ -1415,6 +1509,12 @@ p {
   background: #fff;
   font: 400 1.75rem / 1.2 var(--lcd-font);
   animation: rise 0.3s ease-out 0.1s both;
+}
+
+/* The order added up, shown above the change calculation when the receipt had no total. */
+.calc--sum {
+  font-size: 1.35rem;
+  border-style: dotted;
 }
 
 .calc strong {
@@ -2779,12 +2879,24 @@ button.link {
     margin-left: -11cqw;
   }
 
+  /* The receipt takes the left half; on the right the cash tray sits at the bottom with the change above it. */
+  .scene__items {
+    display: grid;
+    grid-template-columns: 52cqw minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1.5cqh 2cqw;
+    padding: 0 2cqw 4cqh;
+  }
+
   .ticket {
-    left: 2cqw;
-    bottom: 4cqh;
-    width: 44cqw;
-    padding: 5px 10px 3px;
+    position: static;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: auto;
+    padding: 4px 8px 3px;
     box-shadow: 3px 4px 0 rgb(45 27 78 / 0.28);
+    rotate: -1.5deg;
   }
 
   .ticket__label,
@@ -2793,25 +2905,62 @@ button.link {
     font-size: 0.62rem;
   }
 
-  .ticket__amount {
-    font-size: clamp(1.9rem, min(11.5cqw, 21cqh), 3.6rem);
+  /* The receipt has to stay readable, so its type follows the width and gives way only in a very short shop. */
+  .ticket__lines {
+    margin-top: 1px;
+    font-size: clamp(11px, min(4.1cqw, 7.6cqh), 17px);
+    line-height: 1.08;
   }
 
-  .ticket__thanks {
+  .ticket__lines li {
+    grid-template-columns: 1.2em auto minmax(0, 1fr) auto;
+    column-gap: 0.22em;
+  }
+
+  .ticket__lines .food {
+    width: 1.2em;
+    height: 1.2em;
+  }
+
+  .ticket__qty {
+    min-width: 0.85em;
+  }
+
+  .ticket__name small {
+    display: none;
+  }
+
+  .ticket__total {
+    margin-top: 2px;
+    padding-top: 2px;
+  }
+
+  .ticket__amount {
+    font-size: clamp(1.4rem, min(8.6cqw, 15cqh), 2.6rem);
+  }
+
+  .counter-food {
     display: none;
   }
 
   .tray {
-    right: 2cqw;
-    bottom: 4cqh;
-    width: 50cqw;
-    padding: 5px 10px 7px;
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    padding: 4px 9px 6px;
     border-radius: 14px;
     box-shadow: 3px 4px 0 rgb(45 27 78 / 0.28);
+    rotate: 1.5deg;
   }
 
   .tray__amount {
-    font-size: clamp(1.4rem, min(8.4cqw, 15cqh), 2.5rem);
+    font-size: clamp(1.3rem, min(7.6cqw, 14cqh), 2.4rem);
+  }
+
+  /* Once the change is out, the notes the customer paid with make way for it. */
+  .scene__items--revealed .tray .cash {
+    display: none;
   }
 
   .tray .cash {
@@ -2830,13 +2979,13 @@ button.link {
     margin-left: clamp(-34px, -6cqw, -20px);
   }
 
-  /* The change is handed over beside the customer, not across their face. */
   .change {
-    left: 2cqw;
-    bottom: 47cqh;
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
     translate: none;
     align-items: flex-start;
-    max-width: 40cqw;
+    max-width: none;
   }
 
   .cash--change {
@@ -3335,12 +3484,21 @@ button.link {
     text-align: center;
   }
 
+  .result .calc--sum {
+    font-size: clamp(1rem, 2.8dvh, 1.25rem);
+    text-align: center;
+  }
+
+  /* More tips than fit can be scrolled; the fade at the bottom says so. */
   .result .tips {
     flex: 1;
     align-content: start;
     gap: 4px;
     min-height: 0;
+    padding-bottom: 14px;
     overflow-y: auto;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
   }
 
   .tips li {
@@ -3535,6 +3693,13 @@ button.link {
   }
 }
 
+/* Shorter phones: the receipt already shows the total by now, so the sum is left to the first tip. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .result .calc--sum {
+    display: none;
+  }
+}
+
 /* Short phones: the results card drops Penny so it fits without scrolling. */
 @media (max-width: 760px) and (max-height: 600px) {
   .results {
@@ -3586,6 +3751,20 @@ button.link {
   .coach__hint,
   .coach--retry .coach__lead {
     font-size: 0.8rem;
+  }
+}
+
+@keyframes serve {
+  from {
+    opacity: 0;
+    translate: 0 -26px;
+    scale: 0.4;
+  }
+}
+
+@keyframes beat {
+  50% {
+    scale: 1.12;
   }
 }
 

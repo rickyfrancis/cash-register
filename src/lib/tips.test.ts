@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coinsFirstTip, countUpSteps, countUpTip, hintFor, roundAndAdjustTip, workedTips } from './tips';
+import { addUpTip, coinsFirstTip, countUpSteps, countUpTip, hintFor, roundAndAdjustTip, sumText, workedTips } from './tips';
 
 describe('count up', () => {
   it('matches the spec example for €25.43 paid with €26.00', () => {
@@ -88,5 +88,45 @@ describe('hintFor', () => {
   it('suggests rounding when the bill is just under a euro', () => {
     expect(hintFor(995, 2000)).toContain('just under €10');
     expect(hintFor(995, 2000)).not.toContain('10.05');
+  });
+});
+
+describe('adding up an order', () => {
+  it('adds the euros first, then the cents', () => {
+    expect(addUpTip([2100, 350, 840]).text).toBe(
+      'Add the euros first: 21 + 3 + 8 = 32. Then the cents: 50¢ + 40¢ = 90¢. The total is €32.90.',
+    );
+  });
+
+  it('carries cents that add up to more than a euro', () => {
+    expect(addUpTip([649, 699]).text).toBe(
+      'Add the euros first: 6 + 6 = 12. Then the cents: 49¢ + 99¢ = 148¢, which is €1.48. The total is €13.48.',
+    );
+  });
+
+  it('copes with lines under a euro and lines without cents', () => {
+    expect(addUpTip([90, 45]).text).toBe('Add the cents: 90¢ + 45¢ = 135¢, which is €1.35. The total is €1.35.');
+    expect(addUpTip([700, 345]).text).toBe('Add the euros first: 7 + 3 = 10. Then add the 45¢. The total is €10.45.');
+    expect(addUpTip([90, 1050]).text).toBe('Start with the euros: 10. Then the cents: 90¢ + 50¢ = 140¢, which is €1.40. The total is €11.40.');
+  });
+
+  it('writes the order out as a sum', () => {
+    expect(sumText([2100, 350, 840])).toBe('€21.00 + €3.50 + €8.40');
+  });
+
+  it('puts the adding-up tip first when the receipt showed no total', () => {
+    expect(workedTips(3290, 4000, [2100, 350, 840]).map((t) => t.id)).toEqual(['add-up', 'count-up', 'round-adjust']);
+    expect(workedTips(1348, 1348, [649, 699]).map((t) => t.id)).toEqual(['add-up', 'exact']);
+    expect(workedTips(3290, 4000).map((t) => t.id)).not.toContain('add-up');
+  });
+
+  it('hints at the adding up without giving the total or the change away', () => {
+    const hint = hintFor(3290, 4000, [2100, 350, 840]);
+    expect(hint).toBe('Add up the order first: €21.00 + €3.50 + €8.40. Then count up from your total to €40.00.');
+    expect(hint).not.toContain('32.90');
+    expect(hint).not.toContain('7.10');
+    expect(hintFor(1348, 1348, [649, 699])).toBe(
+      'Add up the order first: €6.49 + €6.99. Then compare your total with the €13.48 they paid.',
+    );
   });
 });

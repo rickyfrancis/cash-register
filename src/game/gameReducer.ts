@@ -1,6 +1,6 @@
 import type { Cents } from '../lib/money';
 import { chooseLevel, nextProgress, type LevelEvent, type Progress } from '../lib/progression';
-import type { Round } from '../lib/rounds';
+import { addUpAllowanceMs, type Round } from '../lib/rounds';
 import { pointsFor, RETRY_POINTS, type Award } from '../lib/scoring';
 import { isBetter, timedResult, type Mode, type RoundRecord, type TimedResult } from '../lib/stats';
 import { MAX_RECORDS, type SavedState, type Settings } from '../lib/storage';
@@ -144,7 +144,7 @@ function submit(state: GameState, cents: Cents, now: number, at: number): GameSt
     state.mode === 'practice' ? nextProgress(state.progress, correct) : { progress: state.progress, event: null };
 
   const streak = correct ? state.streak + 1 : 0;
-  const award = correct ? pointsFor(cur.round.level, responseMs, streak) : null;
+  const award = correct ? pointsFor(cur.round.level, responseMs, streak, addUpAllowanceMs(cur.round)) : null;
 
   return {
     ...state,
@@ -246,3 +246,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, records: [], bestTimed: null, sessionStartedAt: Date.now() };
   }
 }
+
+/** How quick an answer felt: the response time, less the time adding up the order deserves. */
+export const paceMs = (rs: RoundState): number => Math.max(0, (rs.responseMs ?? 0) - addUpAllowanceMs(rs.round));

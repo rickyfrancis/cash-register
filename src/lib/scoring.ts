@@ -22,10 +22,13 @@ export interface Award {
   multiplier: number;
 }
 
-/** Points for an answer that was right on the first try. Harder levels and faster answers pay more. */
-export function pointsFor(level: number, responseMs: number, streak: number): Award {
+/**
+ * Points for an answer that was right on the first try. Harder levels and faster answers pay more.
+ * `extraMs` is thinking time the round allows on top (for adding up an order).
+ */
+export function pointsFor(level: number, responseMs: number, streak: number, extraMs = 0): Award {
   const base = 100 + 25 * (level - 1);
-  const targetMs = 6000 + 2000 * level;
+  const targetMs = 6000 + 2000 * level + extraMs;
   const speedBonus = Math.round(100 * Math.min(1, Math.max(0, 1 - responseMs / targetMs)));
   const multiplier = multiplierFor(streak);
   return { base, speedBonus, multiplier, points: Math.round((base + speedBonus) * multiplier) };

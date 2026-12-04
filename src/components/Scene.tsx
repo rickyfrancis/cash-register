@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { RoundState } from '../game/gameReducer';
 import { formatEuro } from '../lib/money';
 import { Customer, type Mood } from './Customer';
+import { Food } from './Food';
 import { CashPile } from './Money';
 import { Shop } from './Shop';
 
@@ -18,6 +19,47 @@ export function speechFor(rs: RoundState, rush: boolean): string {
   }
   if (rs.solved) return from(THANKS);
   return round.change === 0 ? 'No change needed. I paid exactly!' : `No worries! It was ${formatEuro(round.change)}.`;
+}
+
+/** A price as a receipt prints it: 21.00 */
+const plain = (cents: number) => (cents / 100).toFixed(2);
+
+/** The order as the till prints it. At the higher levels it has no total until the round is over. */
+function Receipt({ rs }: { rs: RoundState }) {
+  const { round } = rs;
+  const showTotal = !round.totalHidden || rs.phase === 'revealed';
+  return (
+    <div className={`ticket ${round.totalHidden ? 'ticket--addup' : ''}`}>
+      <span className="ticket__label">Order</span>
+      <ul className="ticket__lines" aria-label="Order">
+        {round.order.map((line) => (
+          <li key={line.item.id} title={line.item.includes}>
+            <Food item={line.item} />
+            <span className="ticket__qty">{line.qty}×</span>
+            <span className="ticket__name">
+              {line.item.name}
+              {line.qty > 1 && <small> à {plain(line.item.price)}</small>}
+            </span>
+            <span className="ticket__price" data-testid="line-total">
+              {plain(line.total)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="ticket__total">
+        <span className="ticket__label">Total</span>
+        {showTotal ? (
+          <strong className={`ticket__amount ${round.totalHidden ? 'ticket__amount--revealed' : ''}`} data-testid="bill">
+            {formatEuro(round.bill)}
+          </strong>
+        ) : (
+          <strong className="ticket__amount ticket__amount--hidden" aria-label="Not shown: add up the order">
+            € ?
+          </strong>
+        )}
+      </p>
+    </div>
+  );
 }
 
 const moodFor = (rs: RoundState): Mood =>
@@ -76,14 +118,20 @@ export function Scene({ rs, rush }: Props) {
       <div className="scene__counter" />
 
       {rs && (
-        <div className="scene__items" key={`items-${rs.round.id}`}>
-          <div className="ticket">
-            <span className="ticket__label">Bill total</span>
-            <strong className="ticket__amount" data-testid="bill">
-              {formatEuro(rs.round.bill)}
-            </strong>
-            <span className="ticket__thanks">thank you!</span>
-          </div>
+        <div className={`scene__items ${revealed ? 'scene__items--revealed' : ''}`} key={`items-${rs.round.id}`}>
+          <Receipt rs={rs} />
+
+          {/* The food waits on the counter until the customer has their change. */}
+          {!revealed && (
+            <ul className="counter-food" aria-hidden="true">
+              {rs.round.order.map((line, i) => (
+                <li key={line.item.id} style={{ '--i': i } as CSSProperties}>
+                  <Food item={line.item} />
+                  {line.qty > 1 && <b>×{line.qty}</b>}
+                </li>
+              ))}
+            </ul>
+          )}
 
           <div className={`change ${revealed ? 'change--shown' : ''}`} aria-hidden={!revealed}>
             {revealed && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Game } from '../game/useGame';
 import { LEVELS } from '../lib/rounds';
+import { paceMs } from '../game/gameReducer';
 import { praiseFor } from '../lib/scoring';
 import { useCompact } from '../game/useCompact';
 import { Coach, ResultPanel } from './Coach';
@@ -87,7 +88,7 @@ export function GameScreen({ game, onStats }: { game: Game; onStats: () => void 
           {celebrate && <Confetti key={`burst-${roundId}`} count={milestone ? 60 : 16} className="confetti--scene" />}
           {celebrate && (
             <p className={`banner ${milestone ? 'banner--streak' : 'banner--praise'}`} key={`praise-${roundId}`} aria-hidden="true">
-              {milestone ? `${rs.streakAfter} in a row!` : praiseFor(rs.responseMs ?? 0, rs.streakAfter)}
+              {milestone ? `${rs.streakAfter} in a row!` : praiseFor(paceMs(rs), rs.streakAfter)}
             </p>
           )}
         </div>

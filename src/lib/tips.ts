@@ -6,7 +6,7 @@ export interface Step {
 }
 
 export interface Tip {
-  id: 'count-up' | 'round-adjust' | 'coins-first' | 'exact';
+  id: 'add-up' | 'count-up' | 'round-adjust' | 'coins-first' | 'exact';
   title: string;
   text: string;
 }
@@ -80,10 +80,38 @@ export function coinsFirstTip(bill: Cents, paid: Cents): Tip | null {
   };
 }
 
-/** Every tip that applies to this round, with the answer worked out. */
-export function workedTips(bill: Cents, paid: Cents): Tip[] {
+const sum = (amounts: number[]) => amounts.reduce((a, b) => a + b, 0);
+
+/** The order's line totals written out as a sum: €21.00 + €3.50 + €8.40. */
+export const sumText = (lines: Cents[]) => lines.map(formatEuro).join(' + ');
+
+/** Adding up an order in your head: all the euros first, then all the cents. */
+export function addUpTip(lines: Cents[]): Tip {
+  const euros = lines.map((l) => Math.floor(l / 100)).filter((e) => e > 0);
+  const cents = lines.map((l) => l % 100).filter((c) => c > 0);
+  const centSum = sum(cents);
+  const parts: string[] = [];
+  if (euros.length > 1) parts.push(`Add the euros first: ${euros.join(' + ')} = ${sum(euros)}.`);
+  else if (euros.length === 1) parts.push(`Start with the euros: ${euros[0]}.`);
+  if (cents.length > 1) {
+    const result = centSum >= 100 ? `${centSum}¢, which is ${formatEuro(centSum)}` : `${centSum}¢`;
+    parts.push(`${euros.length ? 'Then the cents' : 'Add the cents'}: ${cents.map((c) => `${c}¢`).join(' + ')} = ${result}.`);
+  } else if (cents.length === 1) {
+    parts.push(`Then add the ${centSum}¢.`);
+  }
+  parts.push(`The total is ${formatEuro(sum(lines))}.`);
+  return { id: 'add-up', title: 'Add up the order', text: parts.join(' ') };
+}
+
+/**
+ * Every tip that applies to this round, with the answer worked out.
+ * Pass the order's line totals when the receipt showed no total, to explain the adding up as well.
+ */
+export function workedTips(bill: Cents, paid: Cents, hiddenLines?: Cents[]): Tip[] {
+  const adding = hiddenLines ? [addUpTip(hiddenLines)] : [];
   if (paid === bill) {
     return [
+      ...adding,
       {
         id: 'exact',
         title: 'Exact payment',
@@ -91,13 +119,23 @@ export function workedTips(bill: Cents, paid: Cents): Tip[] {
       },
     ];
   }
-  return [countUpTip(bill, paid), roundAndAdjustTip(bill, paid), coinsFirstTip(bill, paid)].filter(
+  return [...adding, countUpTip(bill, paid), roundAndAdjustTip(bill, paid), coinsFirstTip(bill, paid)].filter(
     (t): t is Tip => t !== null,
   );
 }
 
-/** A nudge in the right direction that does not give the answer away. */
-export function hintFor(bill: Cents, paid: Cents): string {
+/**
+ * A nudge in the right direction that does not give the answer away.
+ * When the receipt shows no total (pass the line totals), the nudge must not give the total away either.
+ */
+export function hintFor(bill: Cents, paid: Cents, hiddenLines?: Cents[]): string {
+  if (hiddenLines) {
+    const next =
+      paid === bill
+        ? `Then compare your total with the ${formatEuro(paid)} they paid.`
+        : `Then count up from your total to ${formatEuro(paid)}.`;
+    return `Add up the order first: ${sumText(hiddenLines)}. ${next}`;
+  }
   if (paid === bill) {
     return `Compare the amounts digit by digit: ${formatEuro(bill)} and ${formatEuro(paid)}.`;
   }

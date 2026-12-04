@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MENU } from '../lib/menu';
 import type { Round } from '../lib/rounds';
 import { emptySavedState } from '../lib/storage';
 import { gameReducer, initGame, type GameState } from './gameReducer';
@@ -7,6 +8,8 @@ const round = (bill: number, paid: number, level = 1): Round => ({
   id: bill,
   level,
   kind: 'next-euro',
+  order: [{ item: MENU[0], qty: 1, total: bill }],
+  totalHidden: false,
   bill,
   paid,
   change: paid - bill,

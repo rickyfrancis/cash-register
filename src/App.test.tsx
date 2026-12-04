@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import type { GameOptions } from './game/useGame';
+import { MENU } from './lib/menu';
 import { parseAmount } from './lib/money';
 import { mulberry32 } from './lib/rng';
 import { loadState } from './lib/storage';
@@ -13,8 +14,22 @@ const euros = (cents: number) => (cents / 100).toFixed(2);
 const renderApp = (seed: number, options: GameOptions = {}) =>
   render(<App rng={mulberry32(seed)} practiceAutoNextMs={0} countdownStepMs={0} {...options} />);
 
+/** The receipt's lines as [quantity, name, line total in cents]. */
+function orderLines() {
+  return within(screen.getByRole('list', { name: 'Order' }))
+    .getAllByRole('listitem')
+    .map((li) => {
+      const qty = parseInt(li.querySelector('.ticket__qty')!.textContent!, 10);
+      const name = li.querySelector('.ticket__name')!.firstChild!.textContent!;
+      const total = parseAmount(within(li).getByTestId('line-total').textContent!)!;
+      return { qty, name, total };
+    });
+}
+
+/** Reads the round off the screen. When the receipt has no total, the lines are added up as the player would. */
 function currentRound() {
-  const bill = parseAmount(screen.getByTestId('bill').textContent!)!;
+  const shown = screen.queryByTestId('bill');
+  const bill = shown ? parseAmount(shown.textContent!)! : orderLines().reduce((sum, line) => sum + line.total, 0);
   const paid = parseAmount(screen.getByTestId('paid').textContent!)!;
   return { bill, paid, change: paid - bill };
 }
@@ -217,6 +232,55 @@ describe('App', () => {
     expect(row('Rounds')[1]).toHaveTextContent('0');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('orders', () => {
+    const startAt = (level: number) =>
+      localStorage.setItem(
+        'cash-register:v1',
+        JSON.stringify({ records: [], progress: { level, maxLevel: level, correctAtLevel: 0, missStreak: 0 }, bestTimed: null }),
+      );
+
+    it('shows what the customer ordered, with prices that add up to the total', async () => {
+      const user = userEvent.setup();
+      startAt(3);
+      renderApp(12);
+      await openShop(user);
+
+      const lines = orderLines();
+      expect(lines.length).toBeGreaterThanOrEqual(2);
+      for (const line of lines) {
+        const item = MENU.find((m) => m.name === line.name)!;
+        expect(item).toBeDefined();
+        expect(line.total).toBe(item.price * line.qty);
+      }
+      const total = parseAmount(screen.getByTestId('bill').textContent!)!;
+      expect(lines.reduce((sum, line) => sum + line.total, 0)).toBe(total);
+    });
+
+    it('from level 4 hides the total until the round is over, and coaches the adding up', async () => {
+      const user = userEvent.setup();
+      startAt(4);
+      renderApp(21);
+      await openShop(user);
+
+      expect(screen.queryByTestId('bill')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Not shown: add up the order')).toBeInTheDocument();
+      expect(screen.getByText('Add it up! What’s the change?')).toBeInTheDocument();
+      const round = currentRound();
+
+      // A wrong answer gets a hint that names the prices to add, but not their total.
+      await answer(user, round.change + 100);
+      const hint = screen.getByText(/Add up the order first:/);
+      expect(hint).not.toHaveTextContent(euros(round.bill));
+      expect(screen.queryByTestId('bill')).not.toBeInTheDocument();
+
+      // Once the round is over the total and the sum are shown.
+      await answer(user, round.change);
+      expect(screen.getByTestId('bill')).toHaveTextContent(euros(round.bill));
+      expect(screen.getByLabelText('Order total')).toHaveTextContent(`= €${euros(round.bill)}`);
+      expect(screen.getByRole('heading', { name: 'Add up the order' })).toBeInTheDocument();
+    });
   });
 
   describe('as an installed app', () => {

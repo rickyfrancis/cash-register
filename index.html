@@ -2,12 +2,48 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Practice making change in your head, quickly and to the cent." />
-    <title>cash-register</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Make change in your head. Fast, and right to the cent!" />
+    <meta name="theme-color" content="#7fd3f5" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cash Register" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Cash Register</title>
+    <style>
+      /* Shown from the first paint until the game has loaded, so launching from the home screen never flashes white. */
+      html,
+      body {
+        margin: 0;
+        background: #7fd3f5;
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(180deg, #7fd3f5 0%, #b9ecea 55%, #ffe7ae 100%);
+      }
+      .boot img {
+        width: min(34vw, 150px);
+        border-radius: 22%;
+        animation: boot 0.7s ease-in-out infinite alternate;
+      }
+      @keyframes boot {
+        to {
+          transform: translateY(-14px) scale(1.04);
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot"><img src="/favicon.svg" alt="" /></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

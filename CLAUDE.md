@@ -8,7 +8,9 @@ cash-register is a browser **game** for practising mental change calculation (eu
 
 Each round a customer walks up with a bill total and hands over cash, and the player types the change due. A wrong answer gets a hint and one retry, then the calculation is shown. There are two modes: an untimed practice shift with adaptive levels, and a 60-second rush hour with a high score. First-try accuracy and response time persist in localStorage.
 
-Stack: React 19 + TypeScript + Vite, with tests in Vitest + React Testing Library (jsdom). No image or audio assets: graphics are inline SVG and CSS, and all audio is synthesised with Web Audio. Fonts are bundled through `@fontsource`.
+Stack: React 19 + TypeScript + Vite, with tests in Vitest + React Testing Library (jsdom). Graphics are inline SVG and CSS, and all audio is synthesised with Web Audio; the only image files are the app icons in `public/`. Fonts are bundled through `@fontsource`.
+
+It is an installable PWA (`vite-plugin-pwa`): it works offline and is meant to be played from a phone's home screen like a native game.
 
 ## Commands
 
@@ -33,6 +35,22 @@ Logic is pure and lives in `src/lib` and `src/game`. React, graphics and audio s
 - `src/game/useGame.ts`: wires the reducer to RNG, the clock, persistence and the rush-hour timer. `App` accepts `rng`, `now`, `timedDurationMs`, `countdownStepMs`, `practiceAutoNextMs` and `rushAutoNextMs` as props so tests can control time (tests turn the countdown and auto-advance off by default).
 - `src/audio/sound.ts`: the `sound` singleton. Procedural music (a 16-bar loop whose tempo follows the mood: title, practice, rush, panic) and every sound effect. It does nothing until `unlock()` runs in a user gesture, and nothing at all without Web Audio (tests). `useGameSounds.ts` maps state changes to sounds.
 - `src/components/`: `TitleScreen`, `GameScreen` (HUD, `Scene`, `Coach`, `Register`), `RushOverlays` (countdown and results), `StatsDialog`. Graphics are components too: `Customer` (a face generated from a seed, with moods), `Shop`, `Money` (notes and coins), `Penny` (the tip-giving coin), `Confetti`.
-- `src/styles.css`: one stylesheet. Colours and the spring easing are CSS variables at the top; keyframes are grouped near the end; `prefers-reduced-motion` switches animation off.
+- `src/styles.css`: one stylesheet. Colours and the spring easing are CSS variables at the top; keyframes are grouped near the end; `prefers-reduced-motion` switches animation off. Hover effects sit inside `@media (hover: hover)` so they do not stick after a tap.
+- `src/pwa/pwa.ts`: registers the service worker and tracks install/update state (`usePwa`, `promptInstall`, `updateNow`); `InstallBar` shows it on the title screen. `src/pwa/haptics.ts`: short vibrations, switched off with the sound effects.
+
+## Phone layout
+
+On phones the game must fit the screen exactly, with nothing to scroll. Check any UI change at phone sizes (320×568 up to 430×932, and landscape) as well as on desktop.
+
+- The "compact" media query `(max-width: 760px), (max-height: 560px)` in `styles.css` turns `.game` into one grid filling `100dvh` (HUD, rush clock, shop, Penny, till), padded by `env(safe-area-inset-*)`. The shop takes the leftover height; the till sizes its keys from `dvh`. In landscape the till runs down the right-hand side. `COMPACT_QUERY` in `src/game/useCompact.ts` must stay the same query.
+- `.scene` is a size container named `scene`: inside it, sizes use `cqw`/`cqh` so the shop scales to whatever space it gets. The title screen is a container named `title`, and drops its extras (card pictures, Penny, descriptions, tagline) as the usable height shrinks.
+- `ResultPanel` (calculation, tips, "Next customer") renders under Penny's words on roomy screens, and as a sheet over the till on compact ones (`useCompact` in `GameScreen` picks). On compact screens the stats and sound buttons fold behind the HUD's menu button.
+
+## PWA and deployment
+
+- The manifest and Workbox config are in `vite.config.ts`. `registerType: 'prompt'`: a new version waits until the player taps "Update now" on the title screen or closes the app, so a run is never reloaded mid-game. Everything in the build is precached; a new file type needs adding to `workbox.globPatterns`.
+- Manifest shortcuts open `/?mode=practice` and `/?mode=rush`; `App` reads the parameter once on launch.
+- App icons in `public/` are rendered by `scripts/make-icons.mjs` (the artwork is the SVG in that script).
+- `Dockerfile` builds the site and serves it with nginx using `nginx.conf`: `sw.js` and the page are never cached, hashed `/assets/` are cached for good.
 
 After a first-try correct answer the next customer arrives automatically (quickly in rush hour, after a short pause in practice). After a miss the game waits for "Next customer" so the calculation can be read.

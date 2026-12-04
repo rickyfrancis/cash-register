@@ -31,6 +31,23 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* No double-tap zoom, so taps on the keypad register at once. */
+  touch-action: manipulation;
+  background: #7fd3f5;
+}
+
+/* On touch screens it should feel like a game, not a web page: no text selection or long-press menus. */
+@media (pointer: coarse) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input {
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }
 
 body {
@@ -192,9 +209,11 @@ p {
     box-shadow 0.12s;
 }
 
-.btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--ink);
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--ink);
+  }
 }
 
 .btn:active {
@@ -211,8 +230,10 @@ p {
   box-shadow: 0 6px 0 var(--ink);
 }
 
-.btn--big:hover {
-  box-shadow: 0 8px 0 var(--ink);
+@media (hover: hover) {
+  .btn--big:hover {
+    box-shadow: 0 8px 0 var(--ink);
+  }
 }
 
 .btn--hot {
@@ -270,9 +291,11 @@ p {
     box-shadow 0.12s;
 }
 
-.iconbtn:hover {
-  transform: translateY(-2px) rotate(-4deg);
-  box-shadow: 0 6px 0 var(--ink);
+@media (hover: hover) {
+  .iconbtn:hover {
+    transform: translateY(-2px) rotate(-4deg);
+    box-shadow: 0 6px 0 var(--ink);
+  }
 }
 
 .iconbtn:active {
@@ -301,6 +324,13 @@ p {
   gap: clamp(18px, 4vh, 40px);
   padding: 76px 20px 40px;
   overflow: hidden;
+}
+
+.title__coins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .title__coins span {
@@ -423,8 +453,10 @@ p {
   animation-delay: -0.55s;
 }
 
-.card:hover {
-  rotate: 0deg;
+@media (hover: hover) {
+  .card:hover {
+    rotate: 0deg;
+  }
 }
 
 .card h2 {
@@ -491,8 +523,10 @@ p {
   transition: transform 0.12s var(--spring);
 }
 
-.levelpick button:not(:disabled):hover {
-  transform: translateY(-3px) scale(1.06);
+@media (hover: hover) {
+  .levelpick button:not(:disabled):hover {
+    transform: translateY(-3px) scale(1.06);
+  }
 }
 
 .levelpick button[aria-current='step'] {
@@ -524,6 +558,50 @@ p {
 .card__best strong {
   font-size: 1.5rem;
   font-weight: 700;
+}
+
+/* install, update and offline notices */
+
+.installbar {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.installbar .btn svg,
+.installbar__hint svg {
+  font-size: 1.2em;
+}
+
+.installbar__hint svg {
+  vertical-align: -3px;
+}
+
+.btn--update {
+  background: var(--mint);
+}
+
+.installbar__hint {
+  max-width: 250px;
+  padding: 8px 14px;
+  border: var(--line);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 0.95rem;
+  animation: bubble-in 0.3s var(--spring) both;
+}
+
+.installbar__note {
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 /* ───────────── HUD ───────────── */
@@ -681,9 +759,20 @@ p {
 }
 
 .hud__buttons {
+  position: relative;
   display: flex;
   gap: 8px;
   margin-left: auto;
+}
+
+/* The menu button only exists on phones, where the buttons behind it fold away. */
+.hud__more {
+  display: none;
+}
+
+.hud__menu {
+  display: flex;
+  gap: 8px;
 }
 
 /* ───────────── rush-hour clock ───────────── */
@@ -747,6 +836,10 @@ p {
 
 /* ───────────── stage and scene ───────────── */
 
+.scene-wrap {
+  position: relative;
+}
+
 .stage {
   position: relative;
   max-width: 1072px;
@@ -762,7 +855,7 @@ p {
   background: #ffe9b8;
   box-shadow: 0 8px 0 var(--ink);
   overflow: hidden;
-  container-type: size;
+  container: scene / size;
 }
 
 .game--rush .scene {
@@ -1240,10 +1333,19 @@ p {
   rotate: 45deg;
 }
 
-.coach__bubble > [role='status'] {
+.coach__say {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  align-self: stretch;
+}
+
+/* The worked result: calculation, tips and the way on. */
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   align-self: stretch;
 }
 
@@ -1487,11 +1589,15 @@ p {
   text-shadow: 0 0 12px rgb(255 214 90 / 0.5);
 }
 
+.register__pad {
+  position: relative;
+  margin-top: 12px;
+}
+
 .keypad {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin-top: 12px;
 }
 
 .key {
@@ -1514,14 +1620,18 @@ p {
   user-select: none;
 }
 
-.key:not(:disabled):hover {
-  background: #fff;
-  transform: translateY(-2px) rotate(-3deg);
-  box-shadow: 0 6px 0 var(--ink);
+@media (hover: hover) {
+  .key:not(:disabled):hover {
+    background: #fff;
+    transform: translateY(-2px) rotate(-3deg);
+    box-shadow: 0 6px 0 var(--ink);
+  }
 }
 
-.key:nth-child(even):not(:disabled):hover {
-  transform: translateY(-2px) rotate(3deg);
+@media (hover: hover) {
+  .key:nth-child(even):not(:disabled):hover {
+    transform: translateY(-2px) rotate(3deg);
+  }
 }
 
 .key--ok:not(:disabled) svg {
@@ -1560,12 +1670,16 @@ p {
   font-size: 2rem;
 }
 
-.key--back:not(:disabled):hover {
-  background: #ffd866;
+@media (hover: hover) {
+  .key--back:not(:disabled):hover {
+    background: #ffd866;
+  }
 }
 
-.key--ok:not(:disabled):hover {
-  background: #5fe0a5;
+@media (hover: hover) {
+  .key--ok:not(:disabled):hover {
+    background: #5fe0a5;
+  }
 }
 
 .drawer {
@@ -2613,9 +2727,9 @@ button.link {
   }
 }
 
-/* ───────────── smaller screens ───────────── */
+/* ───────────── short desktop windows ───────────── */
 
-@media (max-height: 800px) and (min-width: 761px) {
+@media (max-height: 800px) and (min-height: 561px) and (min-width: 761px) {
   .scene,
   .game--rush .scene {
     height: clamp(210px, 33vh, 300px);
@@ -2631,82 +2745,56 @@ button.link {
   }
 }
 
-@media (max-width: 760px) {
-  body {
-    font-size: 16px;
-  }
+/* ───────────── narrow scene ─────────────
+   Whenever the shop is narrow (phones, in either orientation) everything in it is sized from the
+   scene's own width and height, so it fits whatever space the screen leaves. */
 
-  .title {
-    justify-content: flex-start;
-    padding-top: 78px;
-  }
-
-  .title__cards {
-    grid-template-columns: 1fr;
-    max-width: 440px;
-  }
-
-  .hud {
-    gap: 8px;
-    padding: 10px 12px;
-  }
-
-  .hud__stats {
-    display: none;
-  }
-
-  .hud__level {
-    padding-right: 12px;
-  }
-
-  .chip {
-    padding-inline: 11px;
-    font-size: 1.05rem;
-  }
-
-  .iconbtn {
-    width: 42px;
-    height: 42px;
-  }
-
-  .stage,
-  .rushbar {
-    padding-inline: 10px;
-  }
-
-  .scene {
-    height: 236px;
-    border-radius: 22px;
+@container scene (max-width: 600px) {
+  .scene__counter {
+    height: 38cqh;
   }
 
   .scene__customer {
-    bottom: 38%;
-    height: 58%;
-  }
-
-  .scene__counter {
-    height: 44%;
-  }
-
-  .scene__queue {
-    bottom: 40%;
-    height: 44%;
+    bottom: 30cqh;
+    height: 68cqh;
   }
 
   .speech {
-    max-width: 34cqw;
+    left: 84%;
+    bottom: 58%;
+    max-width: 36cqw;
     padding: 4px 10px;
-    font-size: 0.85rem;
+    border-radius: 14px;
+    font-size: clamp(0.72rem, 3.7cqw, 0.92rem);
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .scene__queue {
+    right: 0;
+    bottom: 30cqh;
+    height: 54cqh;
+  }
+
+  .scene__queue .customer {
+    margin-left: -11cqw;
   }
 
   .ticket {
-    left: 2%;
+    left: 2cqw;
+    bottom: 4cqh;
     width: 44cqw;
-    padding: 6px 10px 4px;
+    padding: 5px 10px 3px;
+    box-shadow: 3px 4px 0 rgb(45 27 78 / 0.28);
+  }
+
+  .ticket__label,
+  .tray__label,
+  .change__label {
+    font-size: 0.62rem;
   }
 
   .ticket__amount {
-    font-size: 2.5rem;
+    font-size: clamp(1.9rem, min(11.5cqw, 21cqh), 3.6rem);
   }
 
   .ticket__thanks {
@@ -2714,110 +2802,797 @@ button.link {
   }
 
   .tray {
-    right: 2%;
+    right: 2cqw;
+    bottom: 4cqh;
     width: 50cqw;
-    padding: 6px 10px 8px;
+    padding: 5px 10px 7px;
     border-radius: 14px;
+    box-shadow: 3px 4px 0 rgb(45 27 78 / 0.28);
   }
 
   .tray__amount {
-    font-size: 1.7rem;
+    font-size: clamp(1.4rem, min(8.4cqw, 15cqh), 2.5rem);
   }
 
+  .tray .cash {
+    margin-top: 3px;
+  }
+
+  .note {
+    width: clamp(48px, 14cqw, 76px);
+  }
+
+  .coin {
+    width: clamp(calc(var(--coin) * 0.56px), calc(var(--coin) * 0.19cqw), calc(var(--coin) * 0.9px));
+  }
+
+  .cash__note + .cash__note {
+    margin-left: clamp(-34px, -6cqw, -20px);
+  }
+
+  /* The change is handed over beside the customer, not across their face. */
   .change {
-    bottom: 47%;
-    max-width: 60cqw;
+    left: 2cqw;
+    bottom: 47cqh;
+    translate: none;
+    align-items: flex-start;
+    max-width: 40cqw;
   }
 
-  .desk {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    margin-top: 16px;
+  .cash--change {
+    justify-content: flex-start;
   }
 
-  .penny {
-    width: 62px;
-  }
-
-  .coach__bubble {
-    min-height: 0;
-    padding: 10px 14px 12px;
-    border-radius: 20px;
-  }
-
-  .coach__bubble::before {
-    top: 22px;
-  }
-
-  .coach__lead {
-    font-size: 1.05rem;
-  }
-
-  .key:not(.key--ok) {
-    height: 44px;
-  }
-
-  .lcd {
-    padding: 6px 12px 4px;
-  }
-
-  .lcd__row {
-    font-size: 2.6rem;
-  }
-
-  .keypad {
-    margin-top: 10px;
-  }
-
-  .register {
-    padding: 10px 10px 0;
-  }
-
-  .drawer {
-    margin: 10px -10px 0;
-  }
-
-  .results__stats {
-    grid-template-columns: repeat(2, 1fr);
+  .cash--change .coin {
+    width: clamp(calc(var(--coin) * 0.6px), calc(var(--coin) * 0.2cqw), calc(var(--coin) * 1px));
   }
 }
 
-@media (max-width: 560px) {
-  .hud__levelname {
-    font-size: 0.85rem;
+/* ───────────── phones ─────────────
+   The game fills the screen exactly, with nothing to scroll: HUD, shop, Penny, till.
+   Sizes come from the screen height, so it fits a small phone and a tall one alike.
+   (Keep this query in step with COMPACT_QUERY in src/game/useCompact.ts.) */
+
+@media (max-width: 760px), (max-height: 560px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
-  .hud__buttons {
-    gap: 6px;
+  body {
+    position: fixed;
+    inset: 0;
+    font-size: 16px;
+  }
+
+  .app {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .iconbtn {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    font-size: 1.2rem;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  /* title screen */
+
+  .title {
+    /* A container, so the rules below can go by the height that is left inside the notch and home bar. */
+    container: title / size;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: flex-start;
+    gap: clamp(10px, 2.2dvh, 22px);
+    padding: calc(56px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+      calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+
+  /* Centre the content when there is room, and scroll from the top when there is not. */
+  .title__head {
+    margin-top: auto;
+  }
+
+  .title__cards {
+    margin-bottom: auto;
+  }
+
+  .title__top {
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+  }
+
+  .installbar {
+    top: calc(11px + env(safe-area-inset-top));
+    left: calc(12px + env(safe-area-inset-left));
+  }
+
+  .title__penny {
+    width: clamp(50px, 9dvh, 92px);
+    margin-bottom: -8px;
+  }
+
+  .logo {
+    font-size: clamp(2.4rem, min(13.5vw, 8.5dvh), 4.6rem);
+  }
+
+  .title__tagline {
+    margin-top: 8px;
+    font-size: 1rem;
+  }
+
+  .title__cards {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    gap: 14px;
+  }
+
+  .card {
+    gap: 6px;
+    padding: 0 16px 16px;
+    border-width: 3px;
+    border-radius: 24px;
+    box-shadow: 0 6px 0 var(--ink);
+    rotate: -0.6deg;
+  }
+
+  .card--rush {
+    rotate: 0.6deg;
+  }
+
+  .card h2 {
+    font-size: 1.45rem;
+  }
+
+  .card p {
+    font-size: 0.92rem;
+    line-height: 1.3;
+  }
+
+  /* The pictures on the cards take whatever height is left over, up to their full size. */
+  .card__art {
+    height: clamp(44px, 50cqh - 326px, 104px);
+    margin: 0 -16px 4px;
+    border-bottom-width: 3px;
+  }
+
+  .card__art .customer {
+    height: clamp(100px, 50cqh - 268px, 170px);
+    margin-top: 3px;
+  }
+
+  .card__level {
+    display: none;
+  }
+
+  .card__best {
+    min-height: 0;
+  }
+
+  .levelpick button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .card .btn--big {
+    margin-top: 4px;
+    padding: 10px 18px;
     font-size: 1.15rem;
-    border-radius: 12px;
+  }
+
+  /* game screen */
+
+  .game {
+    --key-h: clamp(36px, 6.3dvh, 58px);
+    --key-gap: clamp(5px, 0.9dvh, 8px);
+    --coach-h: clamp(60px, 9.8dvh, 86px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    height: 100dvh;
+    min-height: 0;
+    padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+      calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  }
+
+  /* The wrappers step aside so the HUD, shop, Penny and till can all be placed on one grid. */
+  .stage,
+  .desk {
+    display: contents;
+  }
+
+  .hud {
+    grid-row: 1;
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-width: none;
+    margin: 0 0 8px;
+    padding: 0;
+  }
+
+  .hud__level {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    gap: 6px;
+    padding: 3px 12px 3px 4px;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .hud__level > div {
+    min-width: 0;
+  }
+
+  .hud__levelnum {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+  }
+
+  .hud__levelname {
+    overflow: hidden;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .hud__sub {
+    font-size: 0.62rem;
+    white-space: nowrap;
+  }
+
+  .pips i {
+    flex: none;
+    width: 10px;
+    height: 7px;
   }
 
   .chip {
     min-height: 40px;
-    padding-inline: 9px;
     gap: 4px;
+    padding: 2px 10px;
+    font-size: 1.05rem;
+    box-shadow: 0 3px 0 var(--ink);
   }
 
-  .hud__level {
-    min-height: 40px;
-    gap: 6px;
-    padding-right: 10px;
+  .hud__stats {
+    display: none;
   }
 
-  .hud__levelnum {
-    width: 28px;
-    height: 28px;
+  /* The home button keeps its place; the level pill gives way first when space is short. */
+  .hud > .iconbtn {
+    flex: none;
+  }
+
+  .hud__more {
+    display: grid;
+  }
+
+  .hud__menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 40;
+    padding: 8px;
+    border: var(--line);
+    border-radius: 18px;
+    background: var(--cream);
+    box-shadow: 0 5px 0 var(--ink);
+    transform-origin: top right;
+  }
+
+  .hud__buttons--open .hud__menu {
+    display: flex;
+    animation: bubble-in 0.2s var(--spring) both;
+  }
+
+  .rushbar {
+    grid-row: 2;
+    max-width: none;
+    margin: 0 0 8px;
+    padding: 0 2px;
+  }
+
+  .rushbar__track {
+    height: 18px;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .rushbar__time {
+    font-size: 1.35rem;
+  }
+
+  .scene-wrap {
+    grid-row: 3;
+    min-height: 0;
+    margin-bottom: 9px;
+  }
+
+  .scene,
+  .game--rush .scene {
+    height: 100%;
+    border-width: 3px;
+    border-radius: 22px;
+    box-shadow: 0 5px 0 var(--ink);
+  }
+
+  .confetti--scene {
+    top: 40%;
+  }
+
+  .banner {
+    border-width: 3px;
+    border-radius: 16px;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+
+  .banner--praise {
+    top: 8px;
+    padding: 0 14px;
+    font-size: 1.3rem;
+  }
+
+  .banner--streak {
+    top: 10px;
+    padding: 2px 16px;
+    font-size: 1.5rem;
+  }
+
+  .banner--level {
+    padding: 8px 24px 10px;
+    font-size: 1.8rem;
+  }
+
+  /* Penny's row keeps its height from round to round. A long hint may grow it: the shop above gives
+     way, so the till underneath never moves. */
+  .coach {
+    grid-row: 4;
+    align-items: center;
+    min-height: var(--coach-h);
+    max-height: 25dvh;
+    margin-bottom: 8px;
+  }
+
+  .penny {
+    width: clamp(42px, 7.6dvh, 64px);
+  }
+
+  .coach__bubble {
+    justify-content: center;
+    align-self: stretch;
+    gap: 4px 10px;
+    min-height: 0;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 18px;
+    box-shadow: 0 4px 0 var(--ink);
+    overflow: hidden auto;
+  }
+
+  .coach__bubble::before {
+    left: -8px;
+    top: 50%;
+    width: 13px;
+    height: 13px;
+    margin-top: -7px;
+  }
+
+  .coach--answering .coach__bubble {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .coach__say {
+    align-self: auto;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  /* The verdict and the hint run together as one short paragraph. */
+  .coach--retry .coach__say {
+    display: block;
+  }
+
+  .coach--retry .coach__lead,
+  .coach--retry .coach__hint {
+    display: inline;
+  }
+
+  .coach__lead {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .coach--retry .coach__lead {
+    font-size: 0.88rem;
+  }
+
+  .coach__hint {
+    font-size: 0.88rem;
+    line-height: 1.22;
+  }
+
+  .praise {
+    font-size: 1.15rem;
+  }
+
+  .mult {
+    font-size: 0.75rem;
+  }
+
+  .tag {
+    padding: 0 7px;
+    font-size: 0.66rem;
+  }
+
+  .btn--small {
+    flex: none;
+  }
+
+  .register {
+    grid-row: 5;
+    margin: 0 0 4px;
+    padding: 8px;
+    border-width: 3px;
+    border-radius: 22px;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+
+  .register__points {
+    top: -16px;
+    font-size: 2rem;
+  }
+
+  .lcd {
+    padding: 4px 12px 3px;
+    border-radius: 13px;
+  }
+
+  .lcd label {
+    font-size: 0.62rem;
+  }
+
+  .lcd__row {
+    font-size: clamp(2rem, 5.4dvh, 3rem);
+  }
+
+  .lcd__sub {
     font-size: 1rem;
   }
 
+  .register__pad {
+    margin-top: 8px;
+  }
+
+  .keypad {
+    gap: var(--key-gap);
+  }
+
+  .key {
+    border-radius: 12px;
+    font-size: clamp(1.25rem, 3.4dvh, 1.7rem);
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .key:not(.key--ok) {
+    height: var(--key-h);
+  }
+
+  .key:not(:disabled):active {
+    transform: translateY(3px);
+  }
+
+  /* There is no room under the till for the drawer to slide out. */
+  .drawer {
+    display: none;
+  }
+
+  /* Once a round is over the till has nothing left to do, so the result slides up over it
+     (a moment later, so the answer on the display is seen first). */
+  .register__pad {
+    position: static;
+  }
+
+  .register__sheet {
+    position: absolute;
+    inset: 5px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    border: var(--line);
+    border-radius: 15px;
+    background: #f1fcf5;
+    overflow: hidden;
+    animation: sheet-up 0.32s var(--spring) 0.4s both;
+  }
+
+  .result {
+    flex: 1;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .result .calc {
+    align-self: center;
+    padding: 1px 12px;
+    font-size: clamp(1.25rem, 3.6dvh, 1.6rem);
+  }
+
+  .coach__level {
+    font-size: 0.95rem;
+    text-align: center;
+  }
+
+  .result .tips {
+    flex: 1;
+    align-content: start;
+    gap: 4px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .tips li {
+    padding-top: 5px;
+  }
+
+  .tips h3 {
+    font-size: 0.7rem;
+  }
+
+  .tips p {
+    font-size: 0.9rem;
+    line-height: 1.28;
+  }
+
+  .result .btn--next {
+    flex: none;
+    align-self: stretch;
+    margin-top: auto;
+    padding: 9px 16px;
+    font-size: 1.1rem;
+  }
+
+  /* overlays */
+
+  .overlay {
+    padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+      calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  }
+
+  .results,
+  .statsdialog {
+    padding: 16px 16px 20px;
+    border-radius: 26px;
+    box-shadow: 0 7px 0 var(--ink);
+  }
+
+  .results {
+    margin-top: 44px;
+  }
+
+  .results__penny {
+    width: 84px;
+    margin-top: -66px;
+  }
+
+  .results h2 {
+    font-size: 1.65rem;
+  }
+
+  .stars {
+    font-size: 2.8rem;
+  }
+
+  .results__score {
+    font-size: 3.3rem;
+    -webkit-text-stroke-width: 6px;
+  }
+
+  .results__stats {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 10px 0;
+  }
+
+  .results__stats dd {
+    font-size: 1.25rem;
+  }
+
+  .results__actions {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .statsdialog {
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+/* Shorter phones drop the title screen's extras one at a time, so both modes always fit without scrolling. */
+
+@container title (max-height: 740px) {
+  .card__art {
+    display: none;
+  }
+
+  .card {
+    padding-top: 12px;
+  }
+}
+
+@container title (max-height: 665px) {
+  .title__penny {
+    display: none;
+  }
+}
+
+@container title (max-height: 580px) {
+  .card > p:not(.card__best) {
+    display: none;
+  }
+}
+
+@container title (max-height: 520px) {
+  .title__tagline {
+    display: none;
+  }
+}
+
+/* ───────────── phones on their side ─────────────
+   The shop and Penny on the left, the till down the whole right-hand side. */
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .game {
+    --key-gap: clamp(4px, 1.6dvh, 8px);
+    --coach-h: clamp(50px, 17dvh, 76px);
+    grid-template-columns: minmax(0, 1fr) clamp(236px, 37vw, 340px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+
+  .hud,
+  .rushbar,
+  .scene-wrap,
+  .coach {
+    grid-column: 1;
+  }
+
+  .coach {
+    margin-bottom: 4px;
+  }
+
+  .register {
+    grid-column: 2;
+    grid-row: 1 / 5;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .register__pad {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .keypad {
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    height: 100%;
+  }
+
+  .key:not(.key--ok) {
+    height: auto;
+  }
+
+  .lcd__row {
+    font-size: clamp(1.8rem, 9dvh, 2.8rem);
+  }
+
+  .title {
+    gap: 10px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+
+  .title__penny,
+  .title__tagline,
+  .card__art {
+    display: none;
+  }
+
+  .logo {
+    font-size: clamp(2rem, 13dvh, 3.4rem);
+  }
+
+  .title__cards {
+    grid-template-columns: 1fr 1fr;
+    max-width: 760px;
+  }
+
+  .card {
+    padding-top: 12px;
+  }
+
+  .results {
+    width: min(620px, 100%);
+    margin-top: 0;
+  }
+
+  .results__penny {
+    display: none;
+  }
+
+  .results__stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Short phones: the results card drops Penny so it fits without scrolling. */
+@media (max-width: 760px) and (max-height: 600px) {
+  .results {
+    margin-top: 0;
+    padding-top: 12px;
+  }
+
+  .results__penny {
+    display: none;
+  }
+}
+
+/* Very narrow phones: the level pill shows only its number and progress pips. */
+@media (max-width: 350px) {
+  .hud__levelname,
+  .hud__sub {
+    display: none;
+  }
+
+  .hud {
+    gap: 4px;
+  }
+
+  /* If a big score needs the room, the pill gives way rather than pushing the menu off the screen. */
+  .hud__level {
+    flex: 0 1 auto;
+    min-width: 36px;
+    padding-right: 8px;
+    overflow: hidden;
+  }
+
+  .hud__levelnum {
+    width: 26px;
+    height: 26px;
+  }
+
+  .pips {
+    gap: 2px;
+  }
+
   .pips i {
-    width: 10px;
+    width: 6px;
+  }
+
+  .chip {
+    padding: 2px 6px;
+  }
+
+  .coach__hint,
+  .coach--retry .coach__lead {
+    font-size: 0.8rem;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(35%);
   }
 }
 

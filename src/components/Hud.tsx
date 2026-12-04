@@ -1,9 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
 import type { Game } from '../game/useGame';
 import { CORRECT_TO_ADVANCE } from '../lib/progression';
 import { LEVELS, MAX_LEVEL } from '../lib/rounds';
 import { multiplierFor, nextMultiplierAt } from '../lib/scoring';
 import { formatPercent, formatSeconds, summarize } from '../lib/stats';
-import { ChartIcon, ClockIcon, FlameIcon, HomeIcon, MusicIcon, SoundIcon, StarIcon, TargetIcon } from './Icons';
+import { ChartIcon, ClockIcon, FlameIcon, HomeIcon, MenuIcon, MusicIcon, SoundIcon, StarIcon, TargetIcon } from './Icons';
 
 export const formatScore = (n: number) => n.toLocaleString('en-US');
 
@@ -29,6 +30,18 @@ export function Hud({ game, onStats }: { game: Game; onStats: () => void }) {
   const level = rush ? (state.current?.round.level ?? 1) : progress.level;
   const mult = multiplierFor(streak);
   const nextAt = nextMultiplierAt(streak);
+  // On phones the stats and sound buttons fold away behind a menu button.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    // A tap anywhere else puts the menu away.
+    const close = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [menuOpen]);
 
   return (
     <header className="hud">
@@ -81,11 +94,31 @@ export function Hud({ game, onStats }: { game: Game; onStats: () => void }) {
         </div>
       </div>
 
-      <div className="hud__buttons">
-        <button type="button" className="iconbtn" aria-label="Stats" title="Your stats" onClick={onStats}>
-          <ChartIcon />
+      <div className={`hud__buttons ${menuOpen ? 'hud__buttons--open' : ''}`} ref={menuRef}>
+        <button
+          type="button"
+          className="iconbtn hud__more"
+          aria-label="Menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <MenuIcon />
         </button>
-        <SoundToggles game={game} />
+        <div className="hud__menu">
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label="Stats"
+            title="Your stats"
+            onClick={() => {
+              setMenuOpen(false);
+              onStats();
+            }}
+          >
+            <ChartIcon />
+          </button>
+          <SoundToggles game={game} />
+        </div>
       </div>
     </header>
   );

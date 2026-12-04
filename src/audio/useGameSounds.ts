@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { GameState } from '../game/gameReducer';
 import { breakdown } from '../lib/money';
+import { haptics, setHaptics } from '../pwa/haptics';
 import { sound, type Mood } from './sound';
 
 /** Turns game state changes into music and sound effects. */
@@ -10,16 +11,21 @@ export function useGameSounds(state: GameState, remainingMs: number): void {
   // Browsers only allow audio after a user gesture, so unlock on the first click or key press.
   useEffect(() => {
     const unlock = () => sound.unlock();
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
+    // iOS only counts the end of a touch as a gesture, so listen for that as well.
+    const events = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
+    events.forEach((e) => window.addEventListener(e, unlock));
+    // An installed game should go quiet when it is put in the background.
+    const onVisibility = () => sound.setBackgrounded(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      events.forEach((e) => window.removeEventListener(e, unlock));
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
   useEffect(() => {
     sound.configure(settings);
+    setHaptics(settings.sfx);
   }, [settings]);
 
   // Music mood.
@@ -54,7 +60,9 @@ export function useGameSounds(state: GameState, remainingMs: number): void {
     const correct = current.attempts[attempts - 1] === current.round.change;
     if (!correct) {
       sound.wrong();
+      haptics.wrong();
     } else if (attempts === 1) {
+      haptics.correct();
       sound.kaching();
       sound.coins(breakdown(current.round.change).length);
       if ([3, 6, 10].includes(current.streakAfter)) sound.streak([3, 6, 10].indexOf(current.streakAfter) + 1);
@@ -65,7 +73,9 @@ export function useGameSounds(state: GameState, remainingMs: number): void {
   }, [current, roundId, attempts]);
 
   useEffect(() => {
-    if (levelEvent === 'up') sound.levelUp();
+    if (levelEvent !== 'up') return;
+    sound.levelUp();
+    haptics.levelUp();
   }, [levelEvent]);
 
   // End of rush hour.

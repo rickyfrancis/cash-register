@@ -105,7 +105,8 @@ class SoundEngine {
       for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
       this.ctx = ctx;
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // 'interrupted' is what iOS reports after a phone call or a switch to another app.
+    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     this.syncLoop();
   }
 
@@ -118,6 +119,13 @@ class SoundEngine {
       this.sfxBus.gain.setTargetAtTime(this.sfxOn ? SFX_VOLUME : 0, t, 0.02);
     }
     this.syncLoop();
+  }
+
+  /** Silence everything while the app is in the background, and pick up again when it comes back. */
+  setBackgrounded(hidden: boolean): void {
+    if (!this.ctx) return;
+    if (hidden) void this.ctx.suspend().catch(() => {});
+    else void this.ctx.resume().catch(() => {});
   }
 
   /** The music speeds up for rush hour, and again for the last ten seconds. */

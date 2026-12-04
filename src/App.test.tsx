@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import type { GameOptions } from './game/useGame';
 import { parseAmount } from './lib/money';
@@ -217,5 +217,54 @@ describe('App', () => {
     expect(row('Rounds')[1]).toHaveTextContent('0');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('as an installed app', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('opens straight into rush hour from the home-screen shortcut', async () => {
+      window.history.replaceState(null, '', '/?mode=rush');
+      renderApp(4, { rushAutoNextMs: 0 });
+
+      expect(await screen.findByRole('progressbar', { name: 'Time left' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Open the shop/ })).not.toBeInTheDocument();
+      // The shortcut is used once: going home and reloading must not start another run.
+      expect(window.location.search).toBe('');
+    });
+
+    it('opens straight into practice from the home-screen shortcut', () => {
+      window.history.replaceState(null, '', '/?mode=practice');
+      renderApp(4);
+      expect(screen.getByLabelText(/change due/i)).toBeInTheDocument();
+    });
+
+    it('on a phone, shows the result over the till and moves on from there', async () => {
+      // Phone-sized screen: the compact layout is chosen by a media query.
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width: 760px'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const user = userEvent.setup();
+      renderApp(7);
+      await openShop(user);
+      const first = currentRound();
+
+      await answer(user, first.change + 100);
+      await answer(user, first.change + 200);
+
+      const till = screen.getByRole('region', { name: 'Cash register' });
+      const result = within(till).getByRole('group', { name: 'Result' });
+      expect(within(result).getByLabelText('Calculation')).toHaveTextContent(euros(first.change));
+      expect(within(screen.getByRole('region', { name: "Penny's notes" })).queryByLabelText('Calculation')).not.toBeInTheDocument();
+
+      await user.click(within(result).getByRole('button', { name: /Next customer/ }));
+      expect(screen.queryByRole('group', { name: 'Result' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/change due/i)).toHaveValue('');
+    });
   });
 });

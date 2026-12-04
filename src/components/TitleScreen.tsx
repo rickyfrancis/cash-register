@@ -5,6 +5,7 @@ import { starsFor } from '../lib/scoring';
 import { Customer } from './Customer';
 import { formatScore, SoundToggles } from './Hud';
 import { ArrowIcon, ChartIcon, LockIcon, StarIcon } from './Icons';
+import { InstallBar } from './InstallBar';
 import { Coin } from './Money';
 import { Penny } from './Penny';
 
@@ -117,6 +118,8 @@ export function TitleScreen({ game, onStats }: { game: Game; onStats: () => void
           </button>
         </section>
       </main>
+
+      <InstallBar />
     </div>
   );
 }

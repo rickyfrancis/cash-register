@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { sound } from '../audio/sound';
 import type { RoundState } from '../game/gameReducer';
 import { formatEuro, parseAmount, type Cents } from '../lib/money';
+import { haptics } from '../pwa/haptics';
 import { Confetti } from './Confetti';
 import { BackspaceIcon, CheckIcon } from './Icons';
 
@@ -14,10 +15,12 @@ const coarsePointer = () =>
 interface Props {
   rs: RoundState | null;
   onSubmit: (cents: Cents) => void;
+  /** On phones the result card slides up over the keypad, which is idle once the round is over. */
+  sheet?: ReactNode;
 }
 
 /** The till: an LCD you can type into, a chunky keypad, and a drawer that pops open when you get it right. */
-export function Register({ rs, onSubmit }: Props) {
+export function Register({ rs, onSubmit, sheet }: Props) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -72,6 +75,7 @@ export function Register({ rs, onSubmit }: Props) {
 
   const press = (key: (typeof KEYS)[number]) => {
     if (disabled) return;
+    haptics.key();
     if (key === 'back') update(value.slice(0, -1));
     else if (key === '.') update(/[.,]/.test(value) ? value : `${value || '0'}.`);
     else update(value + key);
@@ -103,7 +107,9 @@ export function Register({ rs, onSubmit }: Props) {
         ? `= ${formatEuro(parsed)}`
         : phase === 'retry'
           ? 'One more try!'
-          : 'Type the change, then press Enter';
+          : coarsePointer()
+            ? 'Tap the change, then Check'
+            : 'Type the change, then press Enter';
 
   const wrongCount = rs ? rs.attempts.filter((a) => a !== rs.round.change).length : 0;
 
@@ -146,31 +152,34 @@ export function Register({ rs, onSubmit }: Props) {
         </p>
       </form>
 
-      <div className="keypad" ref={keypadRef}>
-        {KEYS.map((k) => (
+      <div className="register__pad">
+        <div className="keypad" ref={keypadRef}>
+          {KEYS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`key ${k === 'back' ? 'key--back' : ''}`}
+              data-key={k}
+              disabled={disabled}
+              aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
+              // Keep focus in the LCD so the keyboard keeps working.
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => press(k)}
+            >
+              {k === 'back' ? <BackspaceIcon /> : k}
+            </button>
+          ))}
           <button
-            key={k}
             type="button"
-            className={`key ${k === 'back' ? 'key--back' : ''}`}
-            data-key={k}
+            className="key key--ok"
             disabled={disabled}
-            aria-label={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k}
-            // Keep focus in the LCD so the keyboard keeps working.
             onPointerDown={(e) => e.preventDefault()}
-            onClick={() => press(k)}
+            onClick={() => submit()}
           >
-            {k === 'back' ? <BackspaceIcon /> : k}
+            <CheckIcon /> Check
           </button>
-        ))}
-        <button
-          type="button"
-          className="key key--ok"
-          disabled={disabled}
-          onPointerDown={(e) => e.preventDefault()}
-          onClick={() => submit()}
-        >
-          <CheckIcon /> Check
-        </button>
+        </div>
+        {sheet && <div className="register__sheet">{sheet}</div>}
       </div>
 
       <div className="drawer" aria-hidden="true">

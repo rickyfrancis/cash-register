@@ -100,6 +100,26 @@ export const ArrowIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const MenuIcon = (p: IconProps) => (
+  <Icon fill="currentColor" strokeWidth={0} {...p}>
+    <circle cx="5" cy="12" r="2.2" />
+    <circle cx="12" cy="12" r="2.2" />
+    <circle cx="19" cy="12" r="2.2" />
+  </Icon>
+);
+
+export const InstallIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M5 19.5h14" />
+  </Icon>
+);
+
+export const ShareIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 14.5V3.5M8 7l4-4 4 4M7 10.5H5.5v10h13v-10H17" />
+  </Icon>
+);
+
 export const CloseIcon = (p: IconProps) => (
   <Icon strokeWidth={3} {...p}>
     <path d="M6 6l12 12M18 6L6 18" />
